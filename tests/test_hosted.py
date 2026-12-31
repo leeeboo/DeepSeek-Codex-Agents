@@ -404,12 +404,20 @@ def test_baseline_drift_and_links(tmp_path):
 async def test_bounded_transport_without_tart(tmp_path):
     tool = tmp_path / tart.BIN
     tool.parent.mkdir(parents=True)
+    # Keep the oversized producer alive so the transport must enforce the limit
+    # and terminate it, independently of how quickly the OS reaps a short command.
     tool.write_text(
-        "#!/bin/sh\ncase $1 in\n echo) /bin/cat ;;\n large) /usr/bin/head -c 4194305 /dev/zero ;;\n wait) /bin/sleep 10 ;;\nesac\n"
+        """#!/bin/sh
+case $1 in
+ echo) exec /bin/cat ;;
+ large) /usr/bin/head -c 4194305 /dev/zero; exec /bin/sleep 10 ;;
+ wait) exec /bin/sleep 10 ;;
+esac
+"""
     )
     tool.chmod(0o700)
     assert await tart.call(tmp_path, "echo", body=b"input" * 40000) == (0, b"input" * 40000)
     with pytest.raises(Denied, match="too large"):
-        await tart.call(tmp_path, "large")
+        await tart.call(tmp_path, "large", timeout=5)
     with pytest.raises(TimeoutError):
         await tart.call(tmp_path, "wait", timeout=0.1)

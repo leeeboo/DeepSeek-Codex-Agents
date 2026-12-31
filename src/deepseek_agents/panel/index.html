@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>DS 任务面板</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/panel.css">
+<script defer src="/panel.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
+<symbol id="logo" viewBox="0 0 24 24"><path d="M4 6h7l4 6h5M4 18h7l4-6"/><circle cx="4" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="12" r="2"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M12 3v8M7 6a8.5 8.5 0 1 0 10 0"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V5q0-2 2-2h9"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15 15 5 5"/></symbol>
+<symbol id="read" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="write" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5m-3-3-4 16"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+<symbol id="backArrow" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+</svg>
+<div id="shell">
+<header>
+ <div class="brand"><span class="logo"><svg><use href="#logo"/></svg></span><h1>DS 任务面板</h1></div>
+ <div class="toolbar"><span id="connection" role="status">连接中</span>
+ <button id="auto" class="icon" title="暂停自动刷新" aria-label="暂停自动刷新"><svg><use href="#pause"/></svg></button>
+ <button id="reload" class="icon" title="刷新数据" aria-label="刷新数据"><svg><use href="#refresh"/></svg></button>
+ <button id="shutdown" class="icon" title="关闭本地服务" aria-label="关闭本地服务"><svg><use href="#stop"/></svg></button></div>
+</header>
+<main>
+<section id="overview" aria-label="任务统计"></section>
+<section class="board">
+ <aside>
+ <div class="searchbar"><label><svg><use href="#search"/></svg><input type="search" id="query" placeholder="搜索项目、模型或编号" aria-label="搜索任务"></label>
+ <select id="project" aria-label="筛选项目"><option value="">所有项目</option></select></div>
+ <nav id="filters" aria-label="筛选任务"></nav>
+ <div id="jobs" aria-label="任务列表"></div>
+ </aside>
+ <article><button id="back"><svg><use href="#backArrow"/></svg>全部任务</button>
+ <div id="detail"><div class="empty">正在读取本机任务…</div></div></article>
+</section>
+</main>
+<footer><span><svg><use href="#lock"/></svg>仅本机访问 · 恢复任务须在 Codex 明确委派</span><span>DeepSeek Subagents &nbsp; v1.0.1</span></footer>
+</div>
+<dialog id="confirmation"><form method="dialog"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="confirm-actions"><button value="cancel" autofocus>返回</button><button value="confirm" class="primary" id="confirmButton">确认</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

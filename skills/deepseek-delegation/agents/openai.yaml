@@ -1,0 +1,5 @@
+interface:
+  display_name: "DeepSeek 按需委派"
+  short_description: "仅按用户明确指令在授权仓库调度 DeepSeek 编程任务并核验结果"
+policy:
+  allow_implicit_invocation: false

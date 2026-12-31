@@ -1,0 +1,45 @@
+{
+  "entry": "app/streak.cpp",
+  "cases": [
+    {
+      "id": "empty",
+      "stdin": "\n",
+      "stdout": "0\n"
+    },
+    {
+      "id": "one",
+      "stdin": "-8\n",
+      "stdout": "1\n"
+    },
+    {
+      "id": "ties",
+      "stdin": "3 3 3\n",
+      "stdout": "1\n"
+    },
+    {
+      "id": "down",
+      "stdin": "6 5 4\n",
+      "stdout": "1\n"
+    },
+    {
+      "id": "up",
+      "stdin": "-7 -3 0 2\n",
+      "stdout": "4\n"
+    },
+    {
+      "id": "plateau",
+      "stdin": "1 2 2 3 4\n",
+      "stdout": "3\n"
+    },
+    {
+      "id": "shortTail",
+      "stdin": "2 3 8 1 2\n",
+      "stdout": "3\n"
+    },
+    {
+      "id": "extremes",
+      "stdin": "-9223372036854775808 9223372036854775807\n",
+      "stdout": "2\n"
+    }
+  ]
+}

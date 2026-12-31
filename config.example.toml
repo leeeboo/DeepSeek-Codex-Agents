@@ -1,0 +1,26 @@
+# 不在此文件写密钥。项目授权由 ds-agents register 单独保存。
+default_model = "deepseek-flash"
+concurrency = 3
+day_cny = 0.90
+job_cny = 0.20
+max_rounds = 14
+input_tokens = 150000
+output_tokens = 16000
+response_tokens = 2048
+deadline = 300
+# 单任务累计答疑等待秒数。max_parent_questions 设为 0 可关闭提问。
+parent_timeout = 600
+max_parent_questions = 4
+http_timeout = 45
+retries = 2
+max_file_bytes = 131072
+test_timeout = 30
+apple_timeout = 120
+# 同一数据目录所有 MCP 进程共享的 Apple 编译、测试并发上限
+apple_concurrency = 2
+# 来源 https://api-docs.deepseek.com/zh-cn/quick_start/pricing/
+# 人民币 / 百万 token，保守使用高峰费率。命中、未命中、输出
+pricing_date = "2026-12-29"
+[prices]
+deepseek-flash = [0.04, 2.0, 8.0]
+deepseek-v4-pro = [0.30, 9.0, 27.0]

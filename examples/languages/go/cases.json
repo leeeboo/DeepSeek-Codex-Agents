@@ -1,0 +1,45 @@
+{
+  "entry": "app/duration.go",
+  "cases": [
+    {
+      "id": "start",
+      "stdin": "0\n",
+      "stdout": "00:00:00\n"
+    },
+    {
+      "id": "down",
+      "stdin": "499\n",
+      "stdout": "00:00:00\n"
+    },
+    {
+      "id": "half",
+      "stdin": "500\n",
+      "stdout": "00:00:01\n"
+    },
+    {
+      "id": "minute",
+      "stdin": "59500\n",
+      "stdout": "00:01:00\n"
+    },
+    {
+      "id": "hour",
+      "stdin": "3599500\n",
+      "stdout": "01:00:00\n"
+    },
+    {
+      "id": "long",
+      "stdin": "90061234\n",
+      "stdout": "25:01:01\n"
+    },
+    {
+      "id": "bad",
+      "stdin": "-1\n",
+      "stdout": "invalid\n"
+    },
+    {
+      "id": "edge",
+      "stdin": "360001500\n",
+      "stdout": "100:00:02\n"
+    }
+  ]
+}

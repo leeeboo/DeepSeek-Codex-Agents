@@ -1,0 +1,45 @@
+{
+  "entry": "app/events.js",
+  "cases": [
+    {
+      "id": "empty",
+      "stdin": "[]\n",
+      "stdout": "[]\n"
+    },
+    {
+      "id": "single",
+      "stdin": "[{\"id\":0}]\n",
+      "stdout": "[{\"id\":0}]\n"
+    },
+    {
+      "id": "repeat",
+      "stdin": "[{\"id\":1,\"v\":2},{\"id\":1,\"v\":5}]\n",
+      "stdout": "[{\"id\":1,\"v\":2}]\n"
+    },
+    {
+      "id": "interleave",
+      "stdin": "[{\"id\":\"a\"},{\"id\":\"b\"},{\"id\":\"a\"}]\n",
+      "stdout": "[{\"id\":\"a\"},{\"id\":\"b\"}]\n"
+    },
+    {
+      "id": "typed",
+      "stdin": "[{\"id\":1},{\"id\":\"1\"}]\n",
+      "stdout": "[{\"id\":1},{\"id\":\"1\"}]\n"
+    },
+    {
+      "id": "prototype",
+      "stdin": "[{\"id\":\"__proto__\"},{\"id\":\"__proto__\"}]\n",
+      "stdout": "[{\"id\":\"__proto__\"}]\n"
+    },
+    {
+      "id": "unicode",
+      "stdin": "[{\"id\":\"蓝\"},{\"id\":\"金\"},{\"id\":\"蓝\"}]\n",
+      "stdout": "[{\"id\":\"蓝\"},{\"id\":\"金\"}]\n"
+    },
+    {
+      "id": "distinct",
+      "stdin": "[{\"id\":3},{\"id\":0},{\"id\":\"\"}]\n",
+      "stdout": "[{\"id\":3},{\"id\":0},{\"id\":\"\"}]\n"
+    }
+  ]
+}

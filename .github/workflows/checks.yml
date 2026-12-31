@@ -1,0 +1,40 @@
+name: macOS checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      UV_MANAGED_PYTHON: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - name: Isolate Codex and service data
+        run: |
+          echo "CODEX_HOME=$RUNNER_TEMP/codex" >> "$GITHUB_ENV"
+          echo "DS_AGENTS_HOME=$RUNNER_TEMP/ds" >> "$GITHUB_ENV"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          brew install uv xcodegen
+          uv python install 3.12
+          uv lock --check
+          uv sync --frozen --python 3.12
+      - name: Validate public source and dependency lock
+        run: |
+          uv run --frozen python scripts/source_release.py --build
+          uv run --frozen ruff check src scripts tests
+      - name: Offline Python tests
+        run: uv run --frozen pytest -q -m 'not live and not docker and not apple'
+      - name: Install and remove in a disposable home
+        run: uv run --frozen python scripts/verify_install.py
+      - name: Test and build menu bar app
+        run: |
+          swift test --package-path monitor -j 2
+          ./monitor/build.sh

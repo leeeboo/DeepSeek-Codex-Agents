@@ -116,7 +116,9 @@ public enum UpgradeSource {
       "scripts/manage.py", "scripts/upgrade_progress.py", "scripts/build_host.py",
       "scripts/keychain_host.c", "monitor", "monitor/build.sh",
     ] {
-      let file = base.appendingPathComponent(name)
+      // macOS 15 appends an extra trailing slash for an empty path component.
+      // Inspect the root itself so lstat and canonicalization see the same path.
+      let file = name.isEmpty ? base : base.appendingPathComponent(name)
       var st = stat()
       guard lstat(file.path, &st) == 0, st.st_uid == getuid(), st.st_mode & 0o022 == 0,
         st.st_mode & S_IFMT == (name.contains(".") ? S_IFREG : S_IFDIR),

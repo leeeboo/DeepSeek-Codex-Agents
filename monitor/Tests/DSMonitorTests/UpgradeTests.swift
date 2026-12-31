@@ -96,14 +96,13 @@ final class UpgradeTests: XCTestCase {
     }
     let entry = root.appendingPathComponent("scripts/upgrade.sh")
     XCTAssertTrue(FileManager.default.isExecutableFile(atPath: entry.path))
-    for name in ["", "scripts", "monitor"] + files {
-      let file = URL(fileURLWithPath: root.path, isDirectory: true).appendingPathComponent(name)
-      var info = stat()
-      XCTAssertEqual(lstat(file.path, &info), 0, name)
-      XCTAssertEqual(info.st_uid, getuid(), name)
-      XCTAssertEqual(info.st_mode & 0o022, 0, name)
-      XCTAssertEqual(file.resolvingSymlinksInPath().path, file.path, name)
-    }
+    XCTAssertEqual(UpgradeSource.script(root: root.path)?.path, entry.path)
+    let alias = root.appendingPathComponent("alias")
+    try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: root)
+    XCTAssertNil(UpgradeSource.script(root: alias.path))
+    XCTAssertEqual(chmod(root.path, 0o777), 0)
+    XCTAssertNil(UpgradeSource.script(root: root.path))
+    XCTAssertEqual(chmod(root.path, 0o700), 0)
     XCTAssertEqual(UpgradeSource.script(root: root.path)?.path, entry.path)
     XCTAssertEqual(chmod(entry.path, 0o777), 0)
     XCTAssertNil(UpgradeSource.script(root: root.path))

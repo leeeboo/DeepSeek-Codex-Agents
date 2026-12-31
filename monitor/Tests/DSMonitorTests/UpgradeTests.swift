@@ -3,12 +3,12 @@ import UpgradeKit
 import XCTest
 
 final class UpgradeTests: XCTestCase {
-  private func fixture() throws -> URL {
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-      .resolvingSymlinksInPath()
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  private func fixture(in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
+    let root = parent.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(
+      at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     addTeardownBlock { try FileManager.default.removeItem(at: root) }
-    return root
+    return root.resolvingSymlinksInPath()
   }
 
   func testInstalledVersionsAreReadFromDisk() throws {
@@ -76,10 +76,14 @@ final class UpgradeTests: XCTestCase {
   }
 
   func testRejectWritableOrLinkedUpgradeEntry() throws {
-    let root = try fixture()
+    // Test a real checkout path. On macOS the temporary folder may use the /var alias.
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+    let root = try fixture(in: package.appendingPathComponent(".build"))
     for dir in ["scripts", "monitor"] {
       try FileManager.default.createDirectory(
-        at: root.appendingPathComponent(dir), withIntermediateDirectories: true)
+        at: root.appendingPathComponent(dir), withIntermediateDirectories: true,
+        attributes: [.posixPermissions: 0o700])
     }
     for name in [
       "scripts/upgrade.sh", "scripts/upgrade.py", "scripts/monitor_upgrade.py", "scripts/manage.py",

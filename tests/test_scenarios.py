@@ -155,7 +155,7 @@ async def test_repeat_stops_same_job(root):
         await s.close()
 
 
-async def test_locked_inputs_and_command(root):
+async def test_locked_inputs_and_command(root, monkeypatch):
     p = await register(root, "node-cli")
     cfg = Settings.load(root)
     t = task(mode="write", allowed_paths=["app"], write_paths=["app/total.js"], run_tests=True)
@@ -172,7 +172,15 @@ async def test_locked_inputs_and_command(root):
         t.model_copy(update={"write_paths": ["cases.json"]}).authorize(p, cfg)
     with pytest.raises(Denied):
         await load_plan(p.path, "HEAD", "cases.json", "node-cli", ["app", "cases.json"])
-    args = command(w, "x", IMAGES["node-cli"], 30)
+    # Exercise both paths without depending on a local engine or starting a container.
+    with monkeypatch.context() as probe:
+        probe.setattr(os, "access", lambda path, mode: path == "/usr/local/bin/docker")
+        probe.setattr(Path, "is_socket", lambda path: False)
+        with pytest.raises(Denied, match="Docker socket unavailable"):
+            command(w, "x", IMAGES["node-cli"], 30)
+        probe.setattr(Path, "is_socket", lambda path: path == Path("/var/run/docker.sock"))
+        args = command(w, "x", IMAGES["node-cli"], 30)
+    assert args[args.index("--host") + 1] == "unix:///var/run/docker.sock"
     assert all(
         x in args
         for x in (

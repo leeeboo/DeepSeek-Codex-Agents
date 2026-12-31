@@ -85,15 +85,25 @@ final class UpgradeTests: XCTestCase {
         at: root.appendingPathComponent(dir), withIntermediateDirectories: true,
         attributes: [.posixPermissions: 0o700])
     }
-    for name in [
+    let files = [
       "scripts/upgrade.sh", "scripts/upgrade.py", "scripts/monitor_upgrade.py", "scripts/manage.py",
       "scripts/upgrade_progress.py", "scripts/build_host.py", "scripts/keychain_host.c", "monitor/build.sh",
-    ] {
+    ]
+    for name in files {
       let f = root.appendingPathComponent(name)
-      try Data().write(to: f)
+      try Data("#!/bin/sh\nexit 0\n".utf8).write(to: f)
       XCTAssertEqual(chmod(f.path, 0o700), 0)
     }
     let entry = root.appendingPathComponent("scripts/upgrade.sh")
+    XCTAssertTrue(FileManager.default.isExecutableFile(atPath: entry.path))
+    for name in ["", "scripts", "monitor"] + files {
+      let file = URL(fileURLWithPath: root.path, isDirectory: true).appendingPathComponent(name)
+      var info = stat()
+      XCTAssertEqual(lstat(file.path, &info), 0, name)
+      XCTAssertEqual(info.st_uid, getuid(), name)
+      XCTAssertEqual(info.st_mode & 0o022, 0, name)
+      XCTAssertEqual(file.resolvingSymlinksInPath().path, file.path, name)
+    }
     XCTAssertEqual(UpgradeSource.script(root: root.path)?.path, entry.path)
     XCTAssertEqual(chmod(entry.path, 0o777), 0)
     XCTAssertNil(UpgradeSource.script(root: root.path))

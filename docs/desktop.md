@@ -13,9 +13,9 @@
    Keep custom Codex or data roots on the [source workflow](../README.md).
    Run **Offline demo** for a local exercise using simulated responses. Open a
    new Codex conversation to see the tools.
-3. **Manage key** stores one local Keychain item for the app and service. An
+3. **Providers → Manage key** stores a separate local Keychain item per profile for the app and service. An
    older ad hoc build may have a different Keychain identity. Check the requesting
-   program before allowing access. **Verify API** makes a separate authenticated
+   program before allowing access. **Fetch models** makes a separate authenticated
    network request. Setup, demo and upgrades never request completions.
 4. **Permissions** lists grants and their scope. Select the exact Git root, enter
    shareable relative paths one per line and review the confirmation. Start with a
@@ -26,6 +26,18 @@
 5. **Uninstall MCP** removes managed registration, rules and skill. It leaves
    the app, runtime, grant records, Keychain, backups and history in place.
    Quit the monitor before removing the app itself.
+
+## Providers
+
+Open **Providers → Add provider** and enter an HTTPS API base including the path prefix. Only loopback may use HTTP or omit credentials. The provider must support non-streaming Chat Completions, function tools, reported model IDs and token usage. Fetching models requests only the catalog. For servers without that route, select manual mode. Configure a default model and rates in CNY per million tokens. Approve registered projects separately under **Manage access**, then **Activate**. No cross-provider fallback. Switches never grant access or start a job.
+
+### 服务商设置与授权
+
+1. **服务商 → 新增服务商**。可选预设或填入自定义基础地址，如 `https://example.com/v1`。不填写完整的对话接口、查询参数或密钥。仅回环地址支持 HTTP 和免密，localhost 规范化为 127.0.0.1。切换地址需新建服务商，防止旧密钥和授权随地址迁移。
+2. **管理密钥** 只写本机钥匙串。**获取模型** 向当前查看的服务商发出一次 GET /models，列表只在内存中使用。选择 **配置模型** 从列表挑选或输入 ID，设置每百万 Token 人民币缓存命中、普通输入和输出单价。无缓存折扣时两种输入填相同单价。本机免费模型可全部为零。未定价的模型不能调度。
+3. 支持 OpenAI 兼容的非流式 Chat Completions、工具调用及用量统计。没有 /models 时开启手动模式，跳过任务前的列表检查。响应名称不同须手动填写已核实的确切别名。未报告身份、用量缺失或超出预留时停止集成并待核账。第三方返回的身份和价格均需用户核实，计费为本机估算。
+4. **管理授权** 只在已有项目登记范围内逐项选择。新服务商初始无权接收任何项目内容。重登记项目会使其旧授权失效。**设为当前** 后，MCP 下次委派自动读取配置。原有 DS 明确委派、L1、严格确认、任务与工作流预算、UTC 日累计上限继续适用。切换不重置预算。活动任务结束后方可切换。暂停任务只可在原目的地和匹配的执行策略下恢复。
+5. 默认读取原 config.toml 与 DeepSeek 钥匙串条目。第一次保存后，私有 providers.json 管理服务商、模型和单价，config.toml 保留全局限额。密钥只在钥匙串中。删除服务商前先切回其他服务商。升级后新开 Codex 对话，不要混用旧版 MCP。
 
 ## 本机保护
 

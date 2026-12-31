@@ -71,9 +71,13 @@ DS="$DATA/venv/bin/ds-agents"
 
 安装器先备份，再为 `~/.codex/config.toml` 和 `~/.codex/AGENTS.md` 添加带边界标记的区块，安装 `~/.codex/skills/deepseek-delegation`。不切换 Provider，不修改登录，不需要 OpenAI API Key。支持 `CODEX_HOME`、`DS_AGENTS_HOME` 的绝对路径覆盖。服务安装到用户数据目录，移走源码后仍能运行。项目中不用放置 MCP、Skill 或配置文件。
 
+### 多服务商
+
+v1.4 起在 **DS → 控制中心 → 服务商** 管理地址、独立密钥、模型和人民币单价。DeepSeek 官方配置默认保留。详见[服务商设置与授权](docs/desktop.md#providers)。本地模型同样需要明确委派，只有提供工具调用、模型身份与用量的兼容服务才能完成受审核的任务。
+
 ### 凭据与检查
 
-从 MCP 1.1.1 和 DS 监控 1.1.2 起，两端使用同一个本机钥匙串条目。打开 **DS → 控制中心 → 开始 → 管理密钥** 保存一次即可。[监控使用说明](monitor/README.md#手动验证-deepseek-api)包含轮换、删除和验证流程。若已用监控 1.1.1 存入密钥，直接沿用原条目，不需要重新输入。首次升级请新开 Codex 对话以加载新版服务。之后更换密钥无需重启，在两端的下一次请求生效，已经发出的请求不会被撤回。
+从 MCP 1.1.1 和 DS 监控 1.1.2 起，两端使用同一个本机钥匙串条目。打开 **DS → 控制中心 → 服务商 → DeepSeek → 管理密钥** 保存一次即可。[监控使用说明](monitor/README.md#手动验证-deepseek-api)包含轮换、删除和验证流程。若已用监控 1.1.1 存入密钥，直接沿用原条目，不需要重新输入。首次升级请新开 Codex 对话以加载新版服务。之后更换密钥无需重启，在两端的下一次请求生效，已经发出的请求不会被撤回。
 
 共享条目是本机通用密码，服务为 `local.codex.deepseek.monitor.health`，账户为 `api`。如未安装监控，可通过「钥匙串访问」管理同一条目。安装器用 Clang 和 uv 的 CPython 3.12 动态库生成本地签名的 `venv/bin/ds-keychain-host`。它只运行安装目录内的 MCP 和 doctor 入口，不提供任意脚本执行或输出密钥的接口。首次读取或签名改变时 macOS 可能要求授权，请核对申请者为本机安装的 ds-keychain-host 或 DS 升级中心。无需授权通用 Python 或 security。有关系统授权的说明见 [Apple 钥匙串访问控制](https://developer.apple.com/documentation/security/access-control-lists)。
 
@@ -81,7 +85,7 @@ DS="$DATA/venv/bin/ds-agents"
 
 ```bash
 "$DS" doctor                  # 离线检查注册、共享条目是否存在及 MCP 握手，不读取密钥内容
-"$DS" doctor --online         # 读取共享密钥，向官方 GET /models 请求一次，不生成内容
+"$DS" doctor --online         # 读取共享密钥，向当前服务商 GET /models 请求一次，不生成内容
 ```
 
 `doctor` 的 `ok` 覆盖核心服务，测试容器的可用性单独见 `container_tests`。只读分析和写补丁不需要 Docker。需要跑 Python 测试时提前准备固定镜像，服务本身禁止自动拉取。

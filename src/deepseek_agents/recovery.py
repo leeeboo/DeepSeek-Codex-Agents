@@ -22,6 +22,7 @@ def policy_hash(cfg):
         cfg.model_dump_json(
             warnings=False, exclude={"model_aliases"} if not cfg.model_aliases else None
         ).encode()
+        + (b"" if cfg.profile.official else cfg.profile.account.encode())
     ).hexdigest()
 
 
@@ -128,6 +129,7 @@ class Recovery:
     async def preview(self, j, goal="inspect only"):
         s = self.store
         s.recover()
+        self.scheduler.refresh_provider()
         cfg = self.scheduler.cfg
         r = s.result(j)
         require(
@@ -298,6 +300,7 @@ class Recovery:
             with s.tx():
                 require(s.result(j) == r, "job changed during recovery")
                 require(p.grant_id(s.root, t.project_id) == r["grant_id"], "authorization changed")
+                require(policy_hash(self.scheduler.cfg) == r["policy_id"], "provider changed")
                 self.scheduler.capacity([t], [p])
                 require(
                     all(s.row(k)["state"] == "succeeded" for k in r.get("dependency_jobs", [])),

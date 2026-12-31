@@ -117,8 +117,12 @@ async def diagnose(root, online=False, project_id=None):
         from .preflight import preflight
 
         result["preflight"] = await preflight(root, cfg, project_id)
-    present = await asyncio.to_thread(credential_present)
-    result["credential"] = "shared_keychain" if present else "missing"
+    p = cfg.profile
+    result.update(provider_id=p.id, provider_name=p.name, default_model=p.model)
+    present = p.keyless or await asyncio.to_thread(credential_present, p.account)
+    result["credential"] = (
+        "local_keyless" if p.keyless else "shared_keychain" if present else "missing"
+    )
     result["credential_check"] = "metadata_only"
     codex = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
     config = codex / "config.toml"

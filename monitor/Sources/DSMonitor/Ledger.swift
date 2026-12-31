@@ -332,10 +332,13 @@ final class Ledger {
       var index = [String: Int]()
       while try rows.next() {
         let model = rows.str(3)
+        let service = rows.str(27)
+        let prefix = service.isEmpty || service == "DeepSeek" ? "" : service + " · "
         let job = Job(
           id: rows.str(0), project: rows.str(1), state: rows.str(2),
-          model: ["deepseek-flash": "Flash", "deepseek-v4-pro": "V4 Pro", "deepseek-chat": "Chat"][
-            model] ?? model,
+          model: prefix
+            + (["deepseek-flash": "Flash", "deepseek-v4-pro": "V4 Pro", "deepseek-chat": "Chat"][
+              model] ?? model),
           created: rows.num(4), updated: rows.num(5), rounds: rows.int(6), edits: rows.int(7),
           questions: rows.int(8), answered: rows.int(9), limit: rows.num(10),
           remaining: sqlite3_column_type(rows.p, 11) == SQLITE_NULL ? nil : rows.int(11),
@@ -422,7 +425,7 @@ final class Ledger {
       json_extract(data,'$.job_budget_cny'),json_extract(data,'$.remaining_seconds'),
       json_extract(data,'$.workflow_id'),json_extract(data,'$.node_id'),json_extract(data,'$.errors[0]'),
       calls,spent,frozen,tokens,held,complete,json_extract(i.summary,'$.status'),i.updated,l.event,l.ts,
-      json_extract(data,'$.started_at'),json_extract(data,'$.finished_at')
+      json_extract(data,'$.started_at'),json_extract(data,'$.finished_at'),json_extract(data,'$.provider_name')
     FROM jobs j LEFT JOIN charges c ON c.job=j.id
     LEFT JOIN integrations i ON i.job=j.id AND i.pos=1
     LEFT JOIN logs l ON l.n=(SELECT max(n) FROM logs WHERE job=j.id)

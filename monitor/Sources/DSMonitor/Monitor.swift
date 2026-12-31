@@ -16,6 +16,8 @@ final class Monitor: ObservableObject {
   @Published var checked: Date?
   @Published var pinned = false
   @Published var loginMessage = ""
+  @Published var showingSettings = false
+  @Published private(set) var presentationID = UUID()
   @Published var selection: String?
   @Published var filter = Filter.all
   @Published var search = ""
@@ -86,6 +88,15 @@ final class Monitor: ObservableObject {
     self.defaults = defaults
     removed = Set(defaults.stringArray(forKey: historyDefaultsKey) ?? [])
     readReceipts = Set(defaults.stringArray(forKey: readKey) ?? [])
+  }
+
+  func prepareForOpen() {
+    deletion = nil
+    showingSettings = false
+    selection = nil
+    search = ""
+    filter = .all
+    presentationID = UUID()
   }
 
   func canDelete(_ job: Job) -> Bool {
@@ -310,13 +321,18 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     if let first {
       monitor.selection = first
       await waitFor("detail") { visible() && self.monitor.current?.id == first }
-      monitor.selection = nil
     }
+    monitor.filter = .attention
+    monitor.search = "upgrade-check"
+    monitor.showingSettings = true
+    await waitFor("settings") { visible() && self.monitor.showingSettings }
     button.performClick(nil)
     await waitFor("close") { !self.panel.isVisible && self.outsideClick == nil }
     button.performClick(nil)
     await waitFor("refresh") { visible() && (self.monitor.checked ?? .distantPast) > checked }
-    guard monitor.issue == nil else { exit(33) }
+    guard monitor.issue == nil, !monitor.showingSettings, monitor.selection == nil,
+      monitor.search.isEmpty, monitor.filter == .all, monitor.deletion == nil
+    else { exit(33) }
     button.performClick(nil)
     await waitFor("dismiss") { !self.panel.isVisible && self.outsideClick == nil }
     print("DS_CHECK_OK login=\(monitor.launchAtLogin) detail=\(first != nil)")
@@ -374,6 +390,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
   }
   func show() {
+    monitor.prepareForOpen()
     monitor.refresh()
     monitor.launchAtLogin = SMAppService.mainApp.status == .enabled
     let anchor = item.button?.window
@@ -472,7 +489,6 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       }
       later(3.6) {
         if self.panel.isVisible { exit(22) }
-        self.monitor.selection = nil
       }
       later(6.45) {
         print(
@@ -480,6 +496,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       }
       later(6.7) { self.item.button!.performClick(nil) }
       later(7.3) {
+        guard self.monitor.selection == nil else { exit(27) }
         save("reopened")
         verifyPinCycle()
       }

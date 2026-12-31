@@ -99,7 +99,9 @@ Run the following only when the destination does not exist and Applications is w
 open "/Applications/DS 监控.app"
 ```
 
-In **DS → Control Center → Setup → Manage key**, store a DeepSeek key in the shared local
+In v1.4 use **Providers** to add an OpenAI-compatible endpoint, local model server or relay. Select its models, set CNY pricing and explicitly approve each project before switching. See [provider setup](docs/desktop.md#providers).
+
+In **DS → Control Center → Providers → DeepSeek → Manage key**, store a DeepSeek key in the shared local
 Keychain item. Without the app, use Keychain Access with service
 `local.codex.deepseek.monitor.health` and account `api`. The service never falls back
 to an environment variable. Run `"$DS" doctor` for offline checks. A missing credential

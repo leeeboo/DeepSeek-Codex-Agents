@@ -66,28 +66,30 @@ def enter_keychain_host(*args):
         os.execve(host, [str(host), *args], env)
 
 
-def _lookup(secret):
+def _lookup(secret, account="api"):
     # Never accept a Python module supplied by a checkout, plugin or PYTHONPATH.
     require("_ds_keychain" in sys.builtin_module_names, "use the installed macOS Keychain host")
     import _ds_keychain
 
     try:
-        return _ds_keychain.lookup(secret)
+        return _ds_keychain.lookup(secret, account)
     except (PermissionError, ValueError):
         raise Denied("shared Keychain locked, invalid or access denied") from None
 
 
-def credential_present():
-    return _lookup(False) is True
+def credential_present(account="api"):
+    return (_lookup(False) if account == "api" else _lookup(False, account)) is True
 
 
-def credential(root):
+def credential(root, account="api"):
     # The shared native identity is independent of job and project paths.
-    data = _lookup(True)
+    data = _lookup(True) if account == "api" else _lookup(True, account)
     if data is None:
         return "", "missing"
     require(
-        isinstance(data, bytes) and re.fullmatch(rb"[A-Za-z0-9._~+/=-]{10,512}", data),
+        isinstance(data, bytes)
+        and re.fullmatch(rb"[A-Za-z0-9._~+/=-]{1,512}", data)
+        and (account != "api" or len(data) >= 10),
         "invalid shared Keychain credential",
     )
     return data.decode("ascii"), "shared_keychain"

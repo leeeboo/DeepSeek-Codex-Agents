@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 · 多服务商与菜单栏修复 / Provider profiles and menu bar fix
+
+- 在控制中心管理 DeepSeek、OpenAI 兼容中转和本地模型。可自定义 API 地址、获取模型列表、选择默认模型并设置单价。各服务商使用独立钥匙串条目，监控与 MCP 共享配置。
+- 保留既有配置、账本和共享预算。切换服务商不会转移项目授权，仍须明确委派。活动任务期间锁定配置。
+- 修复菜单栏监控重开时停在设置页或任务详情的问题。每次打开回到「全部」列表顶部并清空搜索，面板内刷新保留当前页面。
+
+- Manage DeepSeek, OpenAI-compatible gateways and local models in Control Center. Set an API base URL, fetch models and configure defaults and prices. The monitor and MCP share settings with a separate Keychain item per provider.
+- Existing settings, history and shared budgets are preserved. Switching providers does not transfer project approvals. Explicit delegation is still required. Active tasks lock provider settings.
+- Reopening the menu bar monitor now returns to the top of All and clears the previous search. Refreshing an open panel keeps your current view.
+
 ## 1.3.1 · License update
 
 - Adopt [MITNC-1.1](LICENSE) for the project and its distribution metadata.

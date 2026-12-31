@@ -8,17 +8,18 @@ public enum MonitorKey {
     case missing, invalid, unavailable
   }
 
-  static var query: [String: Any] {
+  static var query: [String: Any] { query(for: "api") }
+  static func query(for account: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "local.codex.deepseek.monitor.health",
-      kSecAttrAccount as String: "api",
+      kSecAttrAccount as String: account,
       kSecAttrSynchronizable as String: false,
     ]
   }
 
-  static func validate(_ data: Data) throws {
-    guard (10...512).contains(data.count),
+  static func validate(_ data: Data, official: Bool = true) throws {
+    guard ((official ? 10 : 1)...512).contains(data.count),
       data.allSatisfy({
         (65...90).contains($0) || (97...122).contains($0)
           || (48...57).contains($0) || "._~+/=-".utf8.contains($0)
@@ -26,8 +27,9 @@ public enum MonitorKey {
     else { throw Failure.invalid }
   }
 
-  static func load() throws -> Data {
-    var request = query
+  static func load() throws -> Data { try load(account: "api") }
+  static func load(account: String) throws -> Data {
+    var request = query(for: account)
     request[kSecReturnData as String] = true
     request[kSecMatchLimit as String] = kSecMatchLimitOne
     var item: CFTypeRef?
@@ -37,11 +39,12 @@ public enum MonitorKey {
     return data
   }
 
-  public static func save(_ data: Data) throws {
-    try validate(data)
+  public static func save(_ data: Data, for profile: APIProfile) throws {
+    let query = query(for: try profile.account())
+    try validate(data, official: profile.official)
     var request = query
     request[kSecValueData as String] = data
-    request[kSecAttrLabel as String] = L("DeepSeek · MCP 与 DS 监控", "DeepSeek · MCP and DS Monitor")
+    request[kSecAttrLabel as String] = profile.name + L(" · MCP 与 DS 监控", " · MCP and DS Monitor")
     let status = SecItemAdd(request as CFDictionary, nil)
     if status == errSecSuccess { return }
     guard status == errSecDuplicateItem else { throw Failure.unavailable }
@@ -50,7 +53,8 @@ public enum MonitorKey {
     else { throw Failure.unavailable }
   }
 
-  public static func remove() throws {
+  public static func remove(for profile: APIProfile) throws {
+    let query = query(for: try profile.account())
     let status = SecItemDelete(query as CFDictionary)
     guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure.unavailable }
   }

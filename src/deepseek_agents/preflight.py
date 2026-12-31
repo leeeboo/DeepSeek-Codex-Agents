@@ -188,6 +188,13 @@ async def preflight(root, cfg, pid, scheme=None, *, pinned=False):
     ws = Workspace(root, "inspect", p, task, cfg)
     report = {
         "project_id": pid,
+        "provider": {
+            "name": cfg.profile.name,
+            "id": cfg.profile.id,
+            "default_model": cfg.default_model,
+            "authorized": cfg.profile.allowed(root, pid, p),
+            "models": sorted(cfg.prices),
+        },
         "validator": p.validator,
         "permissions": {"write": p.allow_write, "build": p.allow_build, "test": p.allow_tests},
         "shareable_paths": p.allowed_paths,

@@ -7,7 +7,7 @@ The Swift package uses system frameworks and has no external Swift packages.
 The icon is generated locally by [Icon.swift](monitor/Icon.swift).
 
 The Python packages are installed separately from [uv.lock](uv.lock).
-Installed macOS distribution metadata for the 1.3.1 source candidate lists these terms.
+Installed macOS distribution metadata for the 1.4.0 source candidate lists these terms.
 
 | License expression | Packages, including development tools |
 | --- | --- |

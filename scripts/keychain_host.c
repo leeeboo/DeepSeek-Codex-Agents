@@ -19,14 +19,22 @@ static char install_dir[PATH_MAX], interpreter[PATH_MAX], executable[PATH_MAX];
 #endif
 
 static PyObject *lookup(PyObject *self, PyObject *read_secret) {
+    PyObject *args = read_secret;
+    const char *account = "api";
+    if (!PyArg_ParseTuple(args, "O|s", &read_secret, &account)) return NULL;
+    if (strcmp(account,"api") && (strlen(account)!=64 || strspn(account,"0123456789abcdef")!=64))
+        return PyErr_Format(PyExc_ValueError, "invalid provider account");
     if (!PyBool_Check(read_secret)) return PyErr_Format(PyExc_TypeError, "expected bool");
     bool read = read_secret == Py_True;
+    CFStringRef name = CFStringCreateWithCString(NULL, account, kCFStringEncodingASCII);
+    if (!name) return PyErr_NoMemory();
     const void *keys[] = {kSecClass, kSecAttrService, kSecAttrAccount, kSecAttrSynchronizable,
                           kSecMatchLimit, read ? kSecReturnData : kSecReturnAttributes};
     const void *values[] = {kSecClassGenericPassword, CFSTR("local.codex.deepseek.monitor.health"),
-                            CFSTR("api"), kCFBooleanFalse, kSecMatchLimitOne, kCFBooleanTrue};
+                            name, kCFBooleanFalse, kSecMatchLimitOne, kCFBooleanTrue};
     CFDictionaryRef query = CFDictionaryCreate(NULL, keys, values, 6,
         &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFRelease(name);
     if (!query) return PyErr_NoMemory();
     CFTypeRef result = NULL;
     OSStatus status;
@@ -50,7 +58,7 @@ static PyObject *lookup(PyObject *self, PyObject *read_secret) {
     return value;
 }
 
-static PyMethodDef methods[] = {{"lookup", lookup, METH_O, NULL}, {NULL}};
+static PyMethodDef methods[] = {{"lookup", lookup, METH_VARARGS, NULL}, {NULL}};
 static struct PyModuleDef module = {PyModuleDef_HEAD_INIT, "_ds_keychain", NULL, -1, methods};
 static PyObject *create_module(void) { return PyModule_Create(&module); }
 

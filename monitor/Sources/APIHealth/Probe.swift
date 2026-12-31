@@ -68,7 +68,7 @@ public enum Probe {
       configuration: configuration(), delegate: ProbeDelegate(), delegateQueue: nil)
     defer { session.invalidateAndCancel() }
     let (bytes, response) = try await session.bytes(for: request)
-    guard let http = response as? HTTPURLResponse, http.url == endpoint else {
+    guard let http = response as? HTTPURLResponse, http.url == request.url else {
       throw URLError(.badServerResponse)
     }
     guard http.statusCode == 200 else { return (http.statusCode, Data()) }
@@ -78,6 +78,56 @@ public enum Probe {
       data.append(byte)
     }
     return (200, data)
+  }
+
+  public static func discover(_ profile: APIProfile) async -> (HealthReport, [String]) {
+    await catalog(profile, load: MonitorKey.load(account:), send: send)
+  }
+
+  static func catalog(
+    _ profile: APIProfile, load: (String) throws -> Data,
+    send: (URLRequest) async throws -> (Int, Data)
+  ) async -> (HealthReport, [String]) {
+    struct ListResponse: Decodable { let data: [Catalog.Model] }
+    do {
+      let account = try profile.account()
+      guard let url = URL(string: profile.base + "/models") else {
+        throw MonitorKey.Failure.invalid
+      }
+      var request = URLRequest(url: url)
+      request.setValue("application/json", forHTTPHeaderField: "Accept")
+      if !profile.keyless {
+        let key = try load(account)
+        try MonitorKey.validate(key, official: profile.official)
+        request.setValue(
+          "Bearer " + String(decoding: key, as: UTF8.self), forHTTPHeaderField: "Authorization")
+      }
+      let (status, body) = try await send(request)
+      switch status {
+      case 200:
+        guard body.count <= limit,
+          let result = try? JSONDecoder().decode(ListResponse.self, from: body)
+        else { return (HealthReport(.malformed), []) }
+        let ids = Set(
+          result.data.map(\.id).filter {
+            $0.range(of: #"^[a-zA-Z0-9][a-zA-Z0-9._:/+@-]{0,159}\z"#, options: .regularExpression)
+              != nil
+              && !$0.hasPrefix("sk-")
+          }
+        ).sorted()
+        return (HealthReport(ids.isEmpty ? .malformed : .available, count: ids.count), ids)
+      case 401, 403: return (HealthReport(.denied), [])
+      case 429: return (HealthReport(.rateLimited), [])
+      case 500...599: return (HealthReport(.unavailable), [])
+      default: return (HealthReport(.malformed), [])
+      }
+    } catch MonitorKey.Failure.missing { return (HealthReport(.missing), []) } catch MonitorKey
+      .Failure.invalid
+    { return (HealthReport(.invalid), []) } catch is MonitorKey.Failure {
+      return (HealthReport(.locked), [])
+    } catch URLError.timedOut { return (HealthReport(.timeout), []) } catch {
+      return (HealthReport(.network), [])
+    }
   }
 
   public static func check() async -> HealthReport {

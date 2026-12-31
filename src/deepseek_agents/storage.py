@@ -143,6 +143,8 @@ class Store:
             from .recovery import policy_hash
 
             data.update(
+                provider_id=cfg.profile.id,
+                provider_name=cfg.profile.name,
                 resume_version=1,
                 use_head=task.use_head,
                 snapshot_id=task.snapshot_id,
@@ -254,7 +256,8 @@ class Store:
         }
 
     def reserve(self, j, cfg, model, budget, bound, output):
-        estimate = max(0.000000001, amount(cfg.prices[model], 0, bound, output))
+        rates = cfg.prices[model]
+        estimate = max(0.000000001, amount((rates[0], max(rates[:2]), rates[2]), 0, bound, output))
         day = today()
         with self.tx():
             require(self.row(j)["state"] == "running", "not running")
@@ -300,6 +303,8 @@ class Store:
             ).lastrowid
 
             evidence = {
+                "provider_id": cfg.profile.id,
+                "provider_name": cfg.profile.name,
                 "requested": model,
                 "pricing_date": cfg.pricing_date,
                 "rates": cfg.prices[model],

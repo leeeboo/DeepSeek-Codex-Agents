@@ -10,6 +10,7 @@ struct ControlCenter: View {
       HStack(spacing: 14) {
         Picker("", selection: $page) {
           Text(L("开始", "Setup")).tag(0)
+          Text(L("服务商", "Providers")).tag(3)
           Text(L("项目与权限", "Permissions")).tag(1)
           Text(L("版本与升级", "Updates")).tag(2)
         }.labelsHidden().pickerStyle(.segmented).disabled(
@@ -46,6 +47,7 @@ struct ControlCenter: View {
         switch page {
         case 0: Setup(model: model, page: $page)
         case 1: Permissions(model: model)
+        case 3: ProvidersView(model: model)
         default: UpgradeView(model: model)
         }
       }.id(language)
@@ -119,15 +121,22 @@ private struct Setup: View {
           }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(16).surface()
         Text(L("2   配置凭据", "2   Credentials")).font(.headline)
-        APISection(model: model).disabled(Engine.packaged && !Engine.installedLocation)
+        HStack {
+          Label(
+            model.providers?.registry.profiles.first(where: {
+              $0.id == model.providers?.registry.active
+            })?.name ?? L("服务商与模型", "Providers & models"), systemImage: "lock.shield")
+          Spacer()
+          Button(L("管理服务商与密钥", "Manage providers & keys")) { page = 3 }
+        }.padding(16).surface().disabled(Engine.packaged && !Engine.installedLocation)
         VStack(alignment: .leading, spacing: 10) {
           Label(
             L("3   选择允许外发的文件", "3   Choose what can be shared"), systemImage: "folder.badge.plus"
           ).font(.headline)
           Text(
             L(
-              "仅在 Codex 中明确委派 DS 后才会调用模型。登记项目不会自动委派。DeepSeek API 单独计费。",
-              "Registration never starts a task. Explicitly delegate to DS in Codex to use the separately billed DeepSeek API."
+              "仅在 Codex 中明确委派 DS 后才会调用模型。登记项目不会自动委派。按所选服务商计费。",
+              "Registration never starts a task. Explicitly delegate to DS in Codex to use the selected provider."
             )
           ).foregroundStyle(.secondary)
           Button(L("管理项目与权限", "Manage permissions")) { page = 1 }.disabled(

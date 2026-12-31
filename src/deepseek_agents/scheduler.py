@@ -28,11 +28,25 @@ class Scheduler:
         self.controllers = {}
         self.closing = False
 
+    def refresh_provider(self):
+        cfg = Settings.load(self.root)
+        if not self.cfg.same_registry(cfg):
+            require(not any(not job.done() for job in self.active.values()), "tasks still active")
+            self.cfg = self.provider.cfg = self.workflows.cfg = cfg
+            self.parent = ParentChannel(self.store, cfg)
+            self.integrations = Integrations(self.store, cfg)
+
     async def submit(self, tasks, user_request, *, plan=None):
         from .policy import approve
 
+        self.refresh_provider()
+        pinned = self.cfg
         approval = await approve(
             self.root, self.cfg, tasks, user_request, plan.total_budget if plan else None
+        )
+        require(
+            self.cfg is pinned and pinned.same_registry(Settings.load(self.root)),
+            "provider changed during approval",
         )
         return self.spawn(tasks, user_request, plan=plan, approval=approval)
 
@@ -40,6 +54,8 @@ class Scheduler:
         from .policy import enforce
 
         explicit(user_request)
+        if approval is None:
+            self.refresh_provider()
         require(1 <= len(tasks) <= 12, "expected 1 to 12 tasks")
         projects = [Project.load(self.root, t.project_id) for t in tasks]
         for task in tasks:
@@ -70,9 +86,16 @@ class Scheduler:
 
     def capacity(self, tasks, projects):
         """Call only within the transaction that claims the write paths."""
+        require(
+            self.cfg.same_registry(Settings.load(self.root)), "provider changed before dispatch"
+        )
         writes = []
         for t, p in zip(tasks, projects):
             t.authorize(p, self.cfg)
+            require(
+                self.cfg.profile.allowed(self.root, t.project_id, p),
+                "authorize this project for the selected provider in DS Monitor",
+            )
             if t.mode == "write":
                 paths = [canonical(s) for s in t.write_paths or t.allowed_paths]
                 for other, scope in writes:
@@ -290,6 +313,8 @@ class Scheduler:
                 "workflow_id",
                 "model",
                 "provider_model",
+                "provider_name",
+                "provider_id",
                 "depends_on",
                 "input_jobs",
                 "handoff_expires_at",

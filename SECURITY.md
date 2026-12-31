@@ -1,6 +1,6 @@
 # Security policy · 安全策略
 
-The current 1.3.x line is the maintenance target. The project is for a trusted macOS
+The current 1.4.x line is the maintenance target. The project is for a trusted macOS
 account and trusted Codex client. Keep your OS, tools and dependencies current.
 
 ## Reporting privately
@@ -16,7 +16,8 @@ synthetic reproduction. Never attach secrets, local logs, databases or private c
 - Only the user's current explicit delegation may start or resume live work. The MCP
   checks the supplied phrase, but cannot independently authenticate its origin.
   Local processes running as you are part of the trust boundary.
-- Registration permits specific paths to be sent to DeepSeek. Review file content
+- Project registration covers specific paths for DeepSeek. Each additional provider
+  needs separate project approval. Check the active destination, file content
   and possible diagnostics first. An allowlist or secret scanner may miss private data.
   No environment or plaintext credential fallback is supported.
 - Treat repository content, patches, model output and tool responses as untrusted.

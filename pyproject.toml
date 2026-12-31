@@ -1,6 +1,6 @@
 [project]
 name = "deepseek-codex-agents"
-version = "1.3.1"
+version = "1.4.0"
 license = "LicenseRef-MITNC-1.1"
 license-files = ["LICENSE"]
 description = "Explicitly delegated DeepSeek coding workers over local MCP"

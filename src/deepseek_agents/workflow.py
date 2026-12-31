@@ -24,14 +24,14 @@ class Node(Task):
 
 class Route(Strict):
     role: Id
-    model: Id
+    model: str = Field(min_length=1, max_length=160)
     mode: Literal["read", "write"] | None = None
 
 
 class Plan(Strict):
     tasks: list[Node] = Field(min_length=1, max_length=12)
     total_budget: Money
-    allowed_models: list[Id] = Field(default_factory=list, max_length=8)
+    allowed_models: list[str] = Field(default_factory=list, max_length=8)
     model_routes: list[Route] = Field(default_factory=list, max_length=12)
 
     def resolve(self, cfg, quote):
@@ -146,6 +146,7 @@ class Workflows:
         self.deadlines = {}
 
     def spawn(self, plan, quote):
+        self.scheduler.refresh_provider()
         tasks = plan.resolve(self.cfg, quote)
         ids = self.scheduler.spawn(tasks, quote, plan=plan)
         return self.status(self.s.result(ids[0])["workflow_id"])

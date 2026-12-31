@@ -62,7 +62,11 @@ def idle(data, backup=None):
 def snapshot(data, folder):
     folder.mkdir(mode=0o700)
     idle(data, folder)
-    for f in [data / "config.toml", *(data / "projects").glob("*.json")]:
+    for f in [
+        data / "config.toml",
+        *(data.glob("providers.json")),
+        *(data / "projects").glob("*.json"),
+    ]:
         check(f.is_file() and not f.is_symlink(), "服务配置或登记文件异常")
         dest = folder / f.relative_to(data)
         dest.parent.mkdir(mode=0o700, exist_ok=True)

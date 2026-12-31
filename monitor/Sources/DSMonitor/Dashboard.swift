@@ -63,7 +63,6 @@ private func glyph(_ j: Job, _ now: Double) -> (String, Color) {
 struct Dashboard: View {
   @ObservedObject var m: Monitor
   @State private var copied = ""
-  @State private var settings = false
   @State private var versions = Versions()
   @State private var upgradeError = false
   @AppStorage(Preferences.language, store: Preferences.shared) var language = "system"
@@ -82,12 +81,12 @@ struct Dashboard: View {
           )
           .font(.caption.bold()).foregroundStyle(.orange).padding(9).frame(maxWidth: .infinity)
         }
-        if settings {
+        if m.showingSettings {
           preferences
         } else if let j = m.current {
           detail(j)
         } else if m.checked != nil {
-          home
+          home.id(m.presentationID)
         } else {
           Spacer()
           ContentUnavailableView(
@@ -174,9 +173,9 @@ struct Dashboard: View {
 
   private var header: some View {
     HStack(spacing: 7) {
-      if m.selection != nil || settings {
+      if m.selection != nil || m.showingSettings {
         tool("chevron.left", L("返回", "Back")) {
-          if settings { settings = false } else { m.selection = nil }
+          if m.showingSettings { m.showingSettings = false } else { m.selection = nil }
         }
       } else {
         Image(systemName: "waveform.path.ecg").font(.system(size: 16, weight: .semibold))
@@ -187,13 +186,13 @@ struct Dashboard: View {
             in: RoundedRectangle(cornerRadius: 8))
       }
       Text(
-        settings
+        m.showingSettings
           ? L("监控设置", "Preferences")
           : m.current == nil ? L("DS 监控", "DS Monitor") : L("任务详情", "Job details")
       ).font(
         .system(size: 15, weight: .semibold))
       Spacer()
-      if !settings {
+      if !m.showingSettings {
         if let job = m.current, m.canDelete(job) {
           tool("trash", L("删除这条历史记录", "Remove history entry")) { m.requestDeletion(job) }
         }
@@ -208,7 +207,7 @@ struct Dashboard: View {
         tool("arrow.up.circle", L("控制中心", "Control Center")) { openUpdates() }
         tool("gearshape", L("设置", "Settings")) {
           versions = Versions()
-          settings = true
+          m.showingSettings = true
         }
       }
       tool("xmark", L("收起监控", "Close")) { m.closePanel?() }
@@ -223,13 +222,13 @@ struct Dashboard: View {
         Text("·  " + t.formatted(date: .omitted, time: .standard)).monospacedDigit()
       }
       Spacer()
-      if settings {
+      if m.showingSettings {
         Button(L("退出监控", "Quit")) { NSApp.terminate(nil) }.foregroundStyle(.red)
       } else {
         if !m.lastRemoval.isEmpty {
           Button(L("撤销删除", "Undo")) { m.undoDeletion() }.foregroundStyle(ocean)
         }
-        if m.liveWarnings > 0 && !settings && m.issue == nil {
+        if m.liveWarnings > 0 && m.issue == nil {
           Button(L("当前提醒 \(m.liveWarnings)  ›", "Alerts \(m.liveWarnings)  ›")) {
             m.selection = m.alerts.count == 1 && m.current == nil ? m.alerts[0].id : nil
             m.search = ""

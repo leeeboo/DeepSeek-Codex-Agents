@@ -332,6 +332,14 @@ def deploy(scope):
 
 def main(req):
     action = req["action"]
+    if action in ("providers", "activate_provider", "save_provider", "delete_provider"):
+        from deepseek_agents.providers import configure
+
+        if action == "providers":
+            return configure(DATA, req)
+        with (private_dir(DATA) / ".upgrade-lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return configure(DATA, req)
     if action == "status":
         return current()
     if action == "demo":

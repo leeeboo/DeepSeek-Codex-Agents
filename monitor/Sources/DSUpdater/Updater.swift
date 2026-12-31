@@ -78,7 +78,7 @@ final class UpgradeModel: ObservableObject {
   @Published var process: Process?
   let source = Bundle.main.object(forInfoDictionaryKey: "DSUpgradeSource") as? String ?? ""
   @Published private var reopening = false
-  @Published var health = HealthHistory.read()
+  @Published var providers: ProviderState?
   @Published var checking = false
   var busy: Bool { working || checking || reopening || process != nil || report?.busy == true }
   private var initialID: String?
@@ -122,18 +122,6 @@ final class UpgradeModel: ObservableObject {
             "请关闭并重新打开升级中心以使用新版本。", "Reopen the control center to use the new version.")
         }
       }
-    }
-  }
-
-  func checkAPI() {
-    refresh()
-    guard !busy else { return }
-    checking = true
-    Task {
-      let result = await Probe.check()
-      health = result
-      HealthHistory.write(result)
-      checking = false
     }
   }
 

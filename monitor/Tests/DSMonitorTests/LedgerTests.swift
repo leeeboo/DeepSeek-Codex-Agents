@@ -107,6 +107,47 @@ final class LedgerTests: XCTestCase {
   }
 
   @MainActor
+  func testReopenReturnsHomeWithoutResettingLiveMonitor() throws {
+    let suite = UUID().uuidString
+    let prefs = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { prefs.removePersistentDomain(forName: suite) }
+    runSQL("UPDATE jobs SET state='succeeded'")
+    let data = try ledger.read()
+    let m = Monitor(root: root, defaults: prefs)
+    m.receive(.success(data))
+    let job = try XCTUnwrap(m.visible.first)
+    let original = m.presentationID
+    m.pinned = true
+    m.filter = .attention
+    m.search = "unit"
+    m.selection = job.id
+    m.showingSettings = true
+    m.receive(.success(data))
+    XCTAssertEqual(m.presentationID, original)
+    XCTAssertTrue(m.showingSettings)
+    XCTAssertEqual(m.current?.id, job.id)
+    XCTAssertEqual(m.filter, .attention)
+    XCTAssertEqual(m.search, "unit")
+
+    m.showingSettings = false
+    m.requestDeletion(job)
+    XCTAssertNotNil(m.deletion)
+    m.prepareForOpen()
+    XCTAssertNotEqual(m.presentationID, original)
+    XCTAssertNil(m.deletion)
+    XCTAssertNil(m.selection)
+    XCTAssertEqual(m.filter, .all)
+    XCTAssertTrue(m.search.isEmpty)
+    XCTAssertEqual(m.visible.map(\.id), [job.id])
+    XCTAssertTrue(m.pinned)
+    XCTAssertEqual(m.snapshot, data)
+
+    m.showingSettings = true
+    m.prepareForOpen()
+    XCTAssertFalse(m.showingSettings)
+  }
+
+  @MainActor
   func testReadOneReservationPersistsWithoutSettling() throws {
     let suite = UUID().uuidString
     let prefs = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -8,7 +8,7 @@ from .usage import amount, usage
 
 
 def identifier(value):
-    if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", value):
+    if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9._:/+@-]{1,160}", value):
         try:
             return safe_text(value)
         except Denied:
@@ -99,7 +99,8 @@ def audit(store, j):
             facts = (u["prompt_tokens"], u["completion_tokens"], u["prompt_cache_hit_tokens"])
             i, o, h = facts
             if (
-                e["requested"] != job["model"]
+                e.get("provider_id", "deepseek") != job.get("provider_id", "deepseek")
+                or e["requested"] != job["model"]
                 or e["requested"] != (e["alias_for"] or e["reported"])
                 or facts != (r["prompt"], r["output"], r["hits"])
                 or amount(e["rates"], h, i - h, o) != r["cost"]

@@ -85,6 +85,7 @@ async def spawn_workflow(
     model_routes: list[Route] | None = None,
 ) -> dict[str, Any]:
     """Explicit DS delegation only. Submit 1-12 named nodes with depends_on, shared CNY cap and role routes. Quote explicit model consent for non-default models. Edges convey only success. To read same-project patches set receive_patches_from and then review via preview_integration and share_artifact."""
+    scheduler.refresh_provider()
     plan = Plan(
         tasks=tasks,
         total_budget=total_budget,
@@ -272,6 +273,7 @@ async def preflight_project(project_id: str, scheme: str | None = None) -> dict[
     """GPT only. Inspect a registered HEAD and runner prerequisites without executing project code or calling a model."""
     from .preflight import preflight
 
+    scheduler.refresh_provider()
     return await preflight(scheduler.root, scheduler.cfg, project_id, scheme)
 
 

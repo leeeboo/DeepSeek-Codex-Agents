@@ -79,7 +79,7 @@ async def approve(root, cfg, tasks, quote, total=None, *, resume=False):
     cap = total or sum(t.budget or cfg.job_cny for t in tasks)
     lines = [
         ("恢复 / Resume" if resume else "新任务 / New jobs")
-        + f" · DeepSeek × {len(tasks)} · ≤ ¥{cap:g} (估算 / estimate)",
+        + f" · {cfg.profile.name} ({cfg.profile.base}) × {len(tasks)} · ≤ ¥{cap:g} (估算 / estimate)",
         "代码和诊断可能外发 / Code and diagnostics may be shared",
     ]
     for t in tasks:

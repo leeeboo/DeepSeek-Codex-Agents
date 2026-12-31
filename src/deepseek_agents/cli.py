@@ -447,10 +447,12 @@ async def main_async():
                     }
                 )
             if args.command == "usage":
-                rows = s.db.execute("""SELECT day,json_extract(data,'$.model') model,count(*) requests,
+                rows = s.db.execute("""SELECT day,coalesce(json_extract(data,'$.provider_id'),'deepseek') provider_id,
+                  coalesce(json_extract(data,'$.provider_name'),'DeepSeek') provider_name,
+                  json_extract(data,'$.model') model,count(*) requests,
                   sum(prompt) input_tokens,sum(output) output_tokens,sum(hits) cache_hit_tokens,
                   round(sum(cost),9) estimated_cny,round(sum(reserved),9) reserved_cny
-                  FROM requests JOIN jobs ON jobs.id=requests.job GROUP BY day,model ORDER BY day DESC LIMIT 60""")
+                  FROM requests JOIN jobs ON jobs.id=requests.job GROUP BY day,provider_id,provider_name,model ORDER BY day DESC LIMIT 60""")
                 output(
                     {
                         "utc_today": today(),

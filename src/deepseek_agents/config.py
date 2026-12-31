@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 from .security import normal, private_bytes, require, safe_text, within
 
@@ -18,6 +18,13 @@ class Strict(BaseModel):
 
 
 class Settings(Strict):
+    _profile = PrivateAttr(default=None)
+    _revision = PrivateAttr(default="")
+
+    @property
+    def profile(self):
+        return self._profile
+
     default_model: str
     concurrency: int = Field(ge=1, le=16)
     job_cny: Money
@@ -54,6 +61,22 @@ class Settings(Strict):
 
     @classmethod
     def load(cls, root):
+        from .providers import read
+
+        cfg = cls.base(root)
+        reg, cfg._revision = read(root, cfg)
+        p = cfg._profile = reg.selected
+        cfg.prices = p.prices.copy()
+        cfg.default_model = p.model
+        cfg.pricing_date = p.date
+        cfg.model_aliases = p.aliases.copy()
+        return cfg
+
+    def same_registry(self, other):
+        return self._revision == other._revision
+
+    @classmethod
+    def base(cls, root):
         return cls.model_validate(tomllib.loads(private_bytes(root / "config.toml").decode()))
 
 

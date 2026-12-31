@@ -65,9 +65,9 @@ async def run(store, provider, ws, model, parent, deadline):
         },
     ]
     async with await provider.client() as client:
-        available = model in await provider.models(client)
+        available = None if cfg.profile.manual else model in await provider.models(client)
         store.update(j, model_available=available)
-        require(available, "model not available from /models")
+        require(available is not False, "model not available from /models")
         for turn in range(prev["progress"] + 1, cfg.max_rounds + 1):
             guard(store, j)
             require(
